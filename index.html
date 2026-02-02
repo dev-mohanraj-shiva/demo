@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>User Registration</title>
+    <style>
+        body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:#f4f6f8; padding:24px; }
+        .container { max-width:520px; margin:32px auto; background:#fff; padding:20px 24px; border-radius:8px; box-shadow:0 6px 18px rgba(10,20,30,0.08); }
+        h1 { font-size:20px; margin:0 0 12px; }
+        form { display:grid; gap:12px; }
+        label { display:block; font-size:13px; margin-bottom:6px; color:#222; }
+        input, select { width:100%; padding:10px 12px; border:1px solid #d1d7dd; border-radius:6px; font-size:14px; }
+        .row { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+        .help { font-size:12px; color:#6b7280; margin-top:4px; }
+        .error { font-size:12px; color:#b91c1c; margin-top:6px; }
+        .success { color:#065f46; font-size:14px; }
+        button { padding:10px 14px; background:#0b5fff; color:#fff; border:0; border-radius:6px; cursor:pointer; }
+        button[disabled] { opacity:0.6; cursor:not-allowed; }
+        .pw-reqs { font-size:12px; color:#374151; margin:6px 0 0; }
+        .field-error { border-color:#fca5a5; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Create an account</h1>
+        <form id="regForm" novalidate>
+            <div class="row">
+                <div>
+                    <label for="firstName">First name</label>
+                    <input id="firstName" name="firstName" type="text" required minlength="2" />
+                    <div class="error" id="firstNameError"></div>
+                </div>
+                <div>
+                    <label for="lastName">Last name</label>
+                    <input id="lastName" name="lastName" type="text" required minlength="2" />
+                    <div class="error" id="lastNameError"></div>
+                </div>
+            </div>
+
+            <div>
+                <label for="username">Username</label>
+                <input id="username" name="username" type="text" required minlength="3" pattern="^[a-zA-Z0-9_\\-]+$" />
+                <div class="help">Letters, numbers, underscores and hyphens only.</div>
+                <div class="error" id="usernameError"></div>
+            </div>
+
+            <div>
+                <label for="email">Email</label>
+                <input id="email" name="email" type="email" required />
+                <div class="error" id="emailError"></div>
+            </div>
+
+            <div>
+                <label for="phone">Phone (optional)</label>
+                <input id="phone" name="phone" type="tel" pattern="^[0-9\\-\\s()+]{7,20}$" />
+                <div class="help">Digits, spaces, +, -, () allowed.</div>
+                <div class="error" id="phoneError"></div>
+            </div>
+
+            <div>
+                <label for="password">Password</label>
+                <input id="password" name="password" type="password" required minlength="8" />
+                <div class="pw-reqs" id="pwReqs">
+                    Must be at least 8 characters, include upper & lower case letters, a number and a special character.
+                </div>
+                <div class="error" id="passwordError"></div>
+            </div>
+
+            <div>
+                <label for="confirmPassword">Confirm password</label>
+                <input id="confirmPassword" name="confirmPassword" type="password" required />
+                <div class="error" id="confirmPasswordError"></div>
+            </div>
+
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:12px;">
+                <button type="submit" id="submitBtn">Register</button>
+                <div id="formMessage" role="status" aria-live="polite"></div>
+            </div>
+        </form>
+    </div>
+
+    <script>
+        // Basic client-side validation and demo submission handler
+        (function () {
+            const form = document.getElementById('regForm');
+            const submitBtn = document.getElementById('submitBtn');
+            const formMessage = document.getElementById('formMessage');
+
+            const fields = {
+                firstName: document.getElementById('firstName'),
+                lastName: document.getElementById('lastName'),
+                username: document.getElementById('username'),
+                email: document.getElementById('email'),
+                phone: document.getElementById('phone'),
+                password: document.getElementById('password'),
+                confirmPassword: document.getElementById('confirmPassword'),
+            };
+
+            const errors = {
+                firstNameError: document.getElementById('firstNameError'),
+                lastNameError: document.getElementById('lastNameError'),
+                usernameError: document.getElementById('usernameError'),
+                emailError: document.getElementById('emailError'),
+                phoneError: document.getElementById('phoneError'),
+                passwordError: document.getElementById('passwordError'),
+                confirmPasswordError: document.getElementById('confirmPasswordError'),
+            };
+
+            function clearErrors() {
+                Object.values(errors).forEach(e => e.textContent = '');
+                Object.values(fields).forEach(f => f.classList.remove('field-error'));
+                formMessage.textContent = '';
+                formMessage.className = '';
+            }
+
+            function validatePassword(pw) {
+                const minLen = pw.length >= 8;
+                const upper = /[A-Z]/.test(pw);
+                const lower = /[a-z]/.test(pw);
+                const digit = /[0-9]/.test(pw);
+                const special = /[!@#\\$%\\^&\\*()_+\\-=[\\]{};':"\\\\|,.<>/?]/.test(pw);
+                return { minLen, upper, lower, digit, special, ok: minLen && upper && lower && digit && special };
+            }
+
+            function showFieldError(field, message) {
+                const errEl = errors[field.id + 'Error'];
+                if (errEl) {
+                    errEl.textContent = message;
+                    field.classList.add('field-error');
+                }
+            }
+
+            form.addEventListener('submit', function (e) {
+                e.preventDefault();
+                clearErrors();
+
+                let valid = true;
+
+                // HTML5 validation first
+                if (!form.checkValidity()) {
+                    // map built-in validation messages to our error spots
+                    if (!fields.firstName.checkValidity()) { showFieldError(fields.firstName, 'Please enter a valid first name.'); valid = false; }
+                    if (!fields.lastName.checkValidity())  { showFieldError(fields.lastName, 'Please enter a valid last name.'); valid = false; }
+                    if (!fields.username.checkValidity())  { showFieldError(fields.username, 'Username must be 3+ chars and contain only letters, numbers, _ or -'); valid = false; }
+                    if (!fields.email.checkValidity())     { showFieldError(fields.email, 'Please enter a valid email address.'); valid = false; }
+                    if (fields.phone.value && !fields.phone.checkValidity()) { showFieldError(fields.phone, 'Please enter a valid phone number.'); valid = false; }
+                    if (!fields.password.checkValidity())  { showFieldError(fields.password, 'Please enter a password (min 8 characters).'); valid = false; }
+                    if (!fields.confirmPassword.checkValidity()) { showFieldError(fields.confirmPassword, 'Please confirm your password.'); valid = false; }
+                }
+
+                // Custom password validation
+                const pwCheck = validatePassword(fields.password.value);
+                if (!pwCheck.ok) {
+                    showFieldError(fields.password, 'Password must include upper, lower, number and special character.');
+                    valid = false;
+                }
+
+                // Password match
+                if (fields.password.value !== fields.confirmPassword.value) {
+                    showFieldError(fields.confirmPassword, 'Passwords do not match.');
+                    valid = false;
+                }
+
+                if (!valid) {
+                    formMessage.textContent = 'Please fix the errors above.';
+                    formMessage.className = 'error';
+                    return;
+                }
+
+                // Demo "submission" - do NOT store plain passwords in real apps
+                submitBtn.disabled = true;
+                submitBtn.textContent = 'Registering...';
+
+                // Simulate async server call
+                setTimeout(() => {
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = 'Register';
+
+                    // Show success message and reset form (in real app, send data to server)
+                    formMessage.textContent = 'Registration successful.';
+                    formMessage.className = 'success';
+                    form.reset();
+                }, 800);
+            });
+
+            // Optional: live password strength hints
+            fields.password.addEventListener('input', function () {
+                const p = validatePassword(this.value);
+                const el = errors.passwordError;
+                el.textContent = '';
+                if (!p.ok && this.value.length > 0) {
+                    const missing = [];
+                    if (!p.minLen) missing.push('8+ chars');
+                    if (!p.upper) missing.push('upper case');
+                    if (!p.lower) missing.push('lower case');
+                    if (!p.digit) missing.push('a number');
+                    if (!p.special) missing.push('a special char');
+                    el.textContent = 'Missing: ' + missing.join(', ');
+                }
+            });
+
+        })();
+    </script>
+</body>
+</html>
